@@ -8,7 +8,7 @@ class TestProfileChoice : public QObject
     Q_OBJECT
 
 private slots:
-    void picksHighestBitrateNotHighestPriority();
+    void prefersAacThenBitrate();
     void unknownCodecsFallBackToPriority();
     void skipsHeadsetProfilesThatCarryASource();
     void skipsUnavailableProfiles();
@@ -30,10 +30,10 @@ static QVector<ProfileCandidate> airPodsCard()
     };
 }
 
-void TestProfileChoice::picksHighestBitrateNotHighestPriority()
+void TestProfileChoice::prefersAacThenBitrate()
 {
-    // SBC-XQ carries 453kbps against AAC's 256, and PipeWire's priority says the opposite.
-    QCOMPARE(bestPlaybackProfile(airPodsCard()), QString("a2dp-sink-sbc_xq"));
+    // AAC is what AirPods are tuned for, so it beats the higher SBC-XQ bitrate.
+    QCOMPARE(bestPlaybackProfile(airPodsCard()), QString("a2dp-sink"));
 }
 
 void TestProfileChoice::unknownCodecsFallBackToPriority()
@@ -95,8 +95,8 @@ void TestProfileChoice::skipsUnavailableProfiles()
     for (ProfileCandidate &c : sbcXqUnavailable) {
         if (c.name == "a2dp-sink-sbc_xq") c.available = false;
     }
-    // SBC carries 328kbps, so it outranks AAC's 256 under the same rule.
-    QCOMPARE(bestPlaybackProfile(sbcXqUnavailable), QString("a2dp-sink-sbc"));
+    // AAC still wins over plain SBC.
+    QCOMPARE(bestPlaybackProfile(sbcXqUnavailable), QString("a2dp-sink"));
 }
 
 void TestProfileChoice::skipsProfilesWithNoSink()

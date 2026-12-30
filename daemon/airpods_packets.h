@@ -238,6 +238,27 @@ namespace AirPodsPackets
         }
     }
 
+    // Head tracking: the pods stream orientation about 25 times a second until told to stop.
+    namespace HeadTracking
+    {
+        static const QByteArray START = QByteArray::fromHex("040004001700000010000F000873420B081010021A0501409C0000");
+        static const QByteArray STOP = QByteArray::fromHex("040004001700000010000F000875420B081010021A050100000000");
+        static const QByteArray HEADER = QByteArray::fromHex("04000400170000001000");
+
+        struct Sample { qint16 o1, o2, o3; };
+
+        inline std::optional<Sample> parse(const QByteArray &data)
+        {
+            if (data.size() <= 60 || !data.startsWith(HEADER) || data.at(11) != 0
+                || (data.at(10) != 0x44 && data.at(10) != 0x45))
+                return std::nullopt;
+            auto at = [&data](int i) {
+                return static_cast<qint16>(static_cast<quint8>(data.at(i)) | (static_cast<quint8>(data.at(i + 1)) << 8));
+            };
+            return Sample{at(43), at(45), at(47)};
+        }
+    }
+
     // Parsing Headers
     namespace Parse
     {

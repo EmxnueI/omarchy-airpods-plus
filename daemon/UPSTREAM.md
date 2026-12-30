@@ -11,7 +11,7 @@ hard part of this project, and it is his.
 | Upstream | https://github.com/kavishdevar/librepods |
 | Forked at | `29a914c`, 2026-05-19 |
 | Licence | GNU General Public License v3.0, see `LICENSE` in this directory |
-| Modified by | GM, through 2026-08-16 |
+| Modified by | GM, through 2026-08-16; MB-JAMBON, September 2026; Emanuel Botez, December 2026 |
 
 The copy here is the `linux/` subtree only, minus its `extras/` developer
 helpers, because that is all the widget needs. Upstream also ships an Android
@@ -45,6 +45,13 @@ matter to this widget:
   untouched and can still open the window later, which headless cannot.
 - **Memory and reliability work**: the QML engine load is deferred under
   `--hide`, and the daemon no longer grabs the pods on every local playback.
+
+### Changed by Emanuel Botez, December 2026
+
+- **Head tracking**: a `head:stream` verb that streams the pods' orientation while
+  a client listens.
+- **Off listening mode**: the daemon allows Off before selecting it.
+- **AAC first** when choosing the playback profile.
 
 ## Building it
 

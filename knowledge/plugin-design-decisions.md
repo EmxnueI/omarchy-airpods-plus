@@ -16,12 +16,12 @@ separates them, and that separation is the design rather than a compromise.
 
 | Control | Owner |
 |---|---|
-| Volume, output device list, per-app mixer | stock `omarchy.audio` |
-| Connect, disconnect, forget, pairing | stock `omarchy.bluetooth`, `omarchy bluetooth device` |
+| Output device list, per-app mixer | stock `omarchy.audio` |
+| Forget, pairing | stock `omarchy.bluetooth`, `omarchy bluetooth device` |
 | Per-pod and case battery | this plugin |
 | Listening mode, adaptive level, Conversation Awareness, One-Bud ANC | this plugin |
 | Ear detection, case lid | this plugin |
-| Spatial Audio | nobody: no renderer on Linux, so no row |
+| Connect, disconnect, volume, balance, equalizer, Spatial Audio | this plugin |
 | Mic mode, input mute, input device | stock `omarchy.audio`: not an AirPods control at all |
 
 Panels sit side by side and `Tab` walks between them, so the honest answer to

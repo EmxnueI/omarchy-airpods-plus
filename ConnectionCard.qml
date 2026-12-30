@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
 
@@ -42,7 +43,7 @@ Item {
     readonly property int level: battery && battery.level !== undefined ? battery.level : Model.LEVEL_UNKNOWN
     readonly property bool charging: battery && battery.charging === true
     readonly property bool low: level !== Model.LEVEL_UNKNOWN && level <= root.lowBatteryPercent && !charging
-    readonly property color indicatorColor: low ? Color.urgent : Color.accent
+    readonly property color indicatorColor: low ? Commons.Color.urgent : Commons.Color.accent
 
     spacing: Style.space(5)
 
@@ -56,7 +57,7 @@ Item {
         anchors.fill: parent
         property real fraction: Model.levelFraction(batteryRing.level)
         property color activeColor: batteryRing.indicatorColor
-        property color trackColor: Util.alpha(Color.popups.text, 0.13)
+        property color trackColor: Util.alpha(Commons.Color.popups.text, 0.13)
 
         onFractionChanged: requestPaint()
         onActiveColorChanged: requestPaint()
@@ -90,7 +91,7 @@ Item {
       Text {
         anchors.centerIn: parent
         text: Model.levelText(batteryRing.level)
-        color: batteryRing.low ? Color.urgent : Color.popups.text
+        color: batteryRing.low ? Commons.Color.urgent : Commons.Color.popups.text
         font.family: Style.font.family
         font.pixelSize: Style.font.bodySmall
         font.weight: Font.DemiBold
@@ -102,14 +103,14 @@ Item {
         height: width
         radius: width / 2
         visible: batteryRing.charging
-        color: Color.popups.background
+        color: Commons.Color.popups.background
         border.width: Math.max(1, Style.space(1))
-        border.color: Color.accent
+        border.color: Commons.Color.accent
 
         Text {
           anchors.centerIn: parent
           text: "\uf0e7"
-          color: Color.accent
+          color: Commons.Color.accent
           font.family: Style.font.family
           font.pixelSize: Style.font.caption
         }
@@ -120,7 +121,7 @@ Item {
       Layout.fillWidth: true
       horizontalAlignment: Text.AlignHCenter
       text: batteryRing.label
-      color: batteryRing.low ? Color.urgent : Color.popups.text
+      color: batteryRing.low ? Commons.Color.urgent : Commons.Color.popups.text
       font.family: Style.font.family
       font.pixelSize: Style.font.bodySmall
     }
@@ -143,9 +144,9 @@ Item {
     BorderSurface {
       id: card
       anchors.fill: parent
-      color: Color.popups.background
+      color: Commons.Color.popups.background
       radius: Style.cornerRadius
-      borderSpec: Border.surfaceSpec("popups", "border", Color.popups.border, Math.max(1, Style.space(1)))
+      borderSpec: Border.surfaceSpec("popups", "border", Commons.Color.popups.border, Math.max(1, Style.space(1)))
       opacity: 0
 
       ColumnLayout {
@@ -157,10 +158,10 @@ Item {
           Layout.fillWidth: true
           Layout.rightMargin: Style.space(16)
           text: root.previewOnly
-            ? (root.showMaxModel ? "AirPods Max · aperçu" : "AirPods Pro · aperçu")
+            ? (root.showMaxModel ? "AirPods Max · preview" : "AirPods Pro · preview")
             : root.pods && root.pods.deviceName ? root.pods.deviceName : "AirPods"
           textFormat: Text.PlainText
-          color: Color.popups.text
+          color: Commons.Color.popups.text
           font.family: Style.font.family
           font.pixelSize: Style.font.heading
           horizontalAlignment: Text.AlignHCenter
@@ -168,11 +169,11 @@ Item {
         }
         Text {
           Layout.fillWidth: true
-          text: root.previewOnly ? "Prévisualisation de l’animation"
-            : root.pods && root.pods.connected ? "Connectés à ce PC"
-            : root.pods && root.pods.lidState === Model.LID_OPEN ? "Boîtier ouvert"
-            : "AirPods détectés"
-          color: Color.accent
+          text: root.previewOnly ? "Animation preview"
+            : root.pods && root.pods.connected ? "Connected to this PC"
+            : root.pods && root.pods.lidState === Model.LID_OPEN ? "Case open"
+            : "AirPods detected"
+          color: Commons.Color.accent
           font.family: Style.font.family
           font.pixelSize: Style.font.bodySmall
           horizontalAlignment: Text.AlignHCenter
@@ -229,11 +230,11 @@ Item {
             visible: !root.showThreeDimensionalModel
             variant: root.pods && root.pods.isHeadset ? "max" : "buds"
             iconSize: Style.space(100)
-            color: Color.popups.text
+            color: Commons.Color.popups.text
           }
         }
 
-        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Color.popups.text; opacity: 0.15 }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Commons.Color.popups.text; opacity: 0.15 }
         RowLayout {
           Layout.fillWidth: true
           spacing: Style.space(14)
@@ -247,8 +248,8 @@ Item {
                 : modelData === "left" ? root.pods.leftPod
                 : modelData === "right" ? root.pods.rightPod
                 : modelData === "headset" ? root.pods.headsetBattery : root.pods.caseBattery
-              label: modelData === "left" ? "Gauche" : modelData === "right" ? "Droite"
-                : modelData === "headset" ? "Casque" : "Boîtier"
+              label: modelData === "left" ? "Left" : modelData === "right" ? "Right"
+                : modelData === "headset" ? "Headphones" : "Case"
             }
           }
         }
@@ -256,7 +257,7 @@ Item {
       Text {
         anchors { right: parent.right; top: parent.top; margins: Style.space(10) }
         text: "×"
-        color: Color.popups.text
+        color: Commons.Color.popups.text
         font.pixelSize: Style.font.heading
         MouseArea {
           anchors.fill: parent

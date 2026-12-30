@@ -380,8 +380,21 @@ public slots:
         }
         LOG_INFO("Setting noise control mode to: " << mode);
         QByteArray packet = AirPodsPackets::NoiseControl::getPacketForMode(mode);
-        writePacketToSocket(packet, "Noise control mode packet written: ");
         ++m_noiseControlChangesTotal;
+        ++m_noiseRequest;
+        if (mode == NoiseControlMode::Off)
+        {
+            // AirPods ignore Off until it is allowed, which Apple leaves disabled by default.
+            writePacketToSocket(AirPodsPackets::AllowOffOption::ENABLED, "Allow Off packet written: ");
+            const int request = m_noiseRequest;
+            QTimer::singleShot(200, this, [this, packet, request]() {
+                // A newer choice made meanwhile wins.
+                if (request == m_noiseRequest)
+                    writePacketToSocket(packet, "Noise control mode packet written: ");
+            });
+            return;
+        }
+        writePacketToSocket(packet, "Noise control mode packet written: ");
     }
     void setNoiseControlModeInt(int mode)
     {
@@ -653,6 +666,25 @@ public slots:
 
         writePacketToSocket(packet, "Hearing aid packet written: ");
         m_deviceInfo->setHearingAidEnabled(enabled);
+    }
+
+    // Tracking runs only while someone listens, so it costs no battery otherwise.
+    void addHeadListener(QLocalSocket *client)
+    {
+        m_headListeners.append(client);
+        connect(client, &QLocalSocket::disconnected, this, [this, client]() {
+            m_headListeners.removeAll(client);
+            if (m_headListeners.isEmpty() && socket && socket->isOpen())
+                writePacketToSocket(AirPodsPackets::HeadTracking::STOP, "Head tracking stop written: ");
+        });
+        if (m_headListeners.size() == 1)
+            startHeadTracking();
+    }
+
+    void startHeadTracking()
+    {
+        if (!m_headListeners.isEmpty() && socket && socket->isOpen())
+            writePacketToSocket(AirPodsPackets::HeadTracking::START, "Head tracking start written: ");
     }
 
     bool writePacketToSocket(const QByteArray &packet, const QString &logMessage)
@@ -1271,6 +1303,19 @@ private slots:
     {
         LOG_DEBUG("Received: " << data.toHex());
 
+        if (auto head = AirPodsPackets::HeadTracking::parse(data))
+        {
+            const QByteArray line = QByteArray::number(head->o1) + ' ' + QByteArray::number(head->o2)
+                + ' ' + QByteArray::number(head->o3) + '\n';
+            for (QLocalSocket *client : std::as_const(m_headListeners))
+            {
+                // A stalled reader loses samples instead of growing the buffer.
+                if (client->bytesToWrite() < 4096)
+                    client->write(line);
+            }
+            return;
+        }
+
         if (data.startsWith(AirPodsPackets::Parse::HANDSHAKE_ACK))
         {
             writePacketToSocket(AirPodsPackets::Connection::SET_SPECIFIC_FEATURES, "Set specific features packet written: ");
@@ -1278,6 +1323,9 @@ private slots:
         else if (data.startsWith(AirPodsPackets::Parse::FEATURES_ACK))
         {
             writePacketToSocket(AirPodsPackets::Connection::REQUEST_NOTIFICATIONS, "Request notifications packet written: ");
+
+            // A listener that was already waiting survives a reconnect.
+            QTimer::singleShot(1000, this, [this]() { startHeadTracking(); });
 
             QTimer::singleShot(2000, this, [this]() {
                 if (m_deviceInfo->batteryStatus().isEmpty()) {
@@ -1638,6 +1686,8 @@ signals:
 
 private:
     QBluetoothSocket *socket = nullptr;
+    QList<QLocalSocket *> m_headListeners;
+    int m_noiseRequest = 0;
     QBluetoothSocket *phoneSocket = nullptr;
     QByteArray lastBatteryStatus;
     QByteArray lastEarDetectionStatus;
@@ -2134,6 +2184,10 @@ int main(int argc, char *argv[]) {
                 if (auto level = OpenPods::Ipc::parseIntVerb(msg, QStringLiteral("adaptive:"))) {
                     trayAppPtr->setAdaptiveNoiseLevel(*level);
                 }
+            } else if (msg == "head:stream") {
+                // Stays open: one "o1 o2 o3" line per sample until the client hangs up.
+                trayAppPtr->addHeadListener(clientSocket);
+                return;
             } else if (msg == "status") {
                 // Read-only status snapshot. One-line JSON; the consumer
                 // (Quickshell tile, status bar) doesn't need to keep its

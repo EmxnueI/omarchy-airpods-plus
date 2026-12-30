@@ -61,6 +61,13 @@ inline QString profileDescription(const QVector<ProfileCandidate> &candidates, c
     return QString();
 }
 
+// AirPods are tuned for AAC and iPhones always send it. SBC-XQ has the higher bitrate,
+// but bitrates of different codecs do not compare, so AAC wins whenever it is offered.
+inline int codecRank(const QString &codec)
+{
+    return codec == "AAC" ? 1000 : codecBitrateKbps(codec);
+}
+
 // A profile carrying a source is the headset mic path, never the playback one.
 inline QString bestPlaybackProfile(const QVector<ProfileCandidate> &candidates)
 {
@@ -72,9 +79,9 @@ inline QString bestPlaybackProfile(const QVector<ProfileCandidate> &candidates)
             continue;
         }
         // The name survives a translated locale, so it is tried first and the description backs it up.
-        int bitrate = codecBitrateKbps(codecFromProfileName(c.name));
+        int bitrate = codecRank(codecFromProfileName(c.name));
         if (bitrate == 0) {
-            bitrate = codecBitrateKbps(codecFromDescription(c.description));
+            bitrate = codecRank(codecFromDescription(c.description));
         }
         if (bitrate > bestBitrate || (bitrate == bestBitrate && c.priority > bestPriority)) {
             bestBitrate = bitrate;

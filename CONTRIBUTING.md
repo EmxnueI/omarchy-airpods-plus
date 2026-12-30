@@ -87,9 +87,8 @@ with the fact rather than with more code:
   over BLE while `connected` is false, which is the pods-in-case case.
 - `qs.Ui` and `qs.Commons` come from `/usr/share/omarchy/shell/`. They are not
   missing imports and not this repo's to change.
-- Volume, output device, connect, disconnect and forget are deliberately absent
-  from the panel. The stock `omarchy.audio` and `omarchy.bluetooth` panels own
-  them.
+- Output device and forget are deliberately absent from the panel. The stock
+  `omarchy.audio` and `omarchy.bluetooth` panels own them.
 
 ## Commits and pull requests
 

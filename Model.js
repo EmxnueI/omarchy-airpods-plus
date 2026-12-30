@@ -227,3 +227,8 @@ function elideError(text) {
   var value = String(text || "").replace(/\s+/g, " ").trim()
   return value.length > MAX_ERROR_CHARS ? value.substring(0, ELIDED_ERROR_CHARS) + "…" : value
 }
+
+// The first two generations have no motion sensor. Unknown models keep the option.
+function supportsHeadTracking(modelName) {
+  return modelName !== "AirPods" && modelName !== "AirPods (2nd generation)"
+}

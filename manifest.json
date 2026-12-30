@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "id": "io.github.mb-jambon.omapods",
-  "name": "AirPods Experience",
-  "version": "1.9.2",
-  "author": "MB-JAMBON",
+  "id": "emanuel.airpods-plus",
+  "name": "AirPods Plus",
+  "version": "2.0.0",
+  "author": "Emanuel Botez",
   "license": "MIT",
-  "description": "AirPods controls, detailed battery state and native animated connection cards for Omarchy.",
+  "description": "AirPods controls with a built-in equalizer, balance and spatial audio, battery levels and animated connection cards.",
   "kinds": [
     "bar-widget"
   ],
@@ -13,8 +13,8 @@
     "barWidget": "Panel.qml"
   },
   "barWidget": {
-    "displayName": "AirPods",
-    "description": "Battery for each pod and the case, plus the listening controls macOS keeps in its Sound menu.",
+    "displayName": "AirPods Plus",
+    "description": "Battery, listening modes, equalizer, balance and spatial audio for your AirPods.",
     "category": "Audio",
     "allowMultiple": false,
     "defaultSection": "right",

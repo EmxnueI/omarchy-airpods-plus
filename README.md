@@ -1,18 +1,69 @@
-<h1 align="center">AirPods Experience for Omarchy</h1>
+<h1 align="center">AirPods Plus for Omarchy</h1>
 
 <p align="center">
-  Battery for each pod and the case, the listening modes, adaptive noise level, Conversation Awareness, One-Bud ANC and ear detection, drawn in Omarchy's own panel idiom.
+  Your AirPods in the Omarchy bar, with an equalizer, left/right balance and spatial audio built in.
 </p>
 
 <p align="center">
-  <a href="https://github.com/MB-JAMBON/omarchy-pods/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/MB-JAMBON/omarchy-pods?label=version"></a>
+  <img src="docs/demo.gif" alt="The connection card and the panel, with the equalizer being adjusted" width="760">
 </p>
 
-<p align="center">
-  <img src="preview.png" alt="The AirPods panel open in the Omarchy bar" width="420">
-</p>
+<p align="center"><a href="docs/demo.mp4">Watch the video</a></p>
 
-## Animated connection card (this fork)
+> **Warning from the developer:** I destroyed my eardrums testing this, and they
+> died happy. The sound is so clear it's crazy. Somehow I sometimes like it better
+> than Apple's own version, and I'm as surprised as you are.
+>
+> *No actual eardrums were harmed. But +10 dB of bass is a lot, so start with the
+> volume low.*
+
+This is a modified version of
+[AirPods Experience](https://github.com/MB-JAMBON/omarchy-pods) by MB-JAMBON,
+which builds on [omarchy-pods](https://github.com/thisisgm/omarchy-pods) by GM
+and [librepods](https://github.com/kavishdevar/librepods) by Kavish Devar. See
+[Credits](#credits).
+
+## What this version adds
+
+- **Equalizer**: bass, mids and treble from -10 to +10 dB, heard while you drag.
+  It runs inside the AirPods' own PipeWire output, so there is no extra audio
+  device. Boosts lower the overall level first, so they do not clip.
+- **Balance** between left and right, and a **volume** slider.
+- **Spatial audio**: Fixed, or Head Tracked, which keeps the music in place while
+  you turn your head. It aims slightly ahead to make up for the Bluetooth delay,
+  and moves the middle if you face a new way for about 25 seconds. Tested and
+  measured on AirPods Pro 2; the other models are untested.
+- **AAC is preferred** over SBC-XQ, since AAC is the codec AirPods are tuned for.
+- **The Off listening mode works** on AirPods that ignored it, by allowing it first.
+- The connection card is in English and its colors load on current Omarchy.
+
+Settings are remembered and applied again when the AirPods reconnect.
+
+## Every model gets its own panel
+
+The panel only shows what your AirPods can do.
+
+| | | |
+|:---:|:---:|:---:|
+| <img src="docs/panel-airpods-2.png" width="260" alt="AirPods 2 panel"><br>**AirPods 1 and 2** | <img src="docs/panel-airpods-3.png" width="260" alt="AirPods 3 panel"><br>**AirPods 3** | <img src="docs/panel-airpods-4.png" width="260" alt="AirPods 4 panel"><br>**AirPods 4** |
+| <img src="docs/panel-airpods-4-anc.png" width="260" alt="AirPods 4 with ANC panel"><br>**AirPods 4 with ANC** | <img src="docs/panel-airpods-pro.png" width="260" alt="AirPods Pro panel"><br>**AirPods Pro** | <img src="docs/panel-airpods-pro-2.png" width="260" alt="AirPods Pro 2 panel"><br>**AirPods Pro 2** |
+| <img src="docs/panel-airpods-pro-3.png" width="260" alt="AirPods Pro 3 panel"><br>**AirPods Pro 3** | <img src="docs/panel-airpods-max.png" width="260" alt="AirPods Max panel"><br>**AirPods Max** | <img src="docs/panel-airpods-max-2.png" width="260" alt="AirPods Max 2 panel"><br>**AirPods Max 2** |
+
+| | AirPods 1, 2 | AirPods 3 | AirPods 4 | AirPods 4 ANC | Pro | Pro 2 | Pro 3 | Max | Max 2 |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| <br> | <img src="daemon/assets/pod.png" height="48" alt=""> | <img src="daemon/assets/pod3.png" height="48" alt=""> | <img src="daemon/assets/pod4_case.png" height="48" alt=""> | <img src="daemon/assets/pod4_case.png" height="48" alt=""> | <img src="daemon/assets/podpro.png" height="48" alt=""> | <img src="daemon/assets/podpro.png" height="48" alt=""> | <img src="daemon/assets/podpro.png" height="48" alt=""> | <img src="daemon/assets/podmax.png" height="48" alt=""> | <img src="daemon/assets/podmax.png" height="48" alt=""> |
+| Equalizer, balance, spatial audio | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Head tracking | | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Transparency, noise cancellation | | | | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Off mode | | | | ✓ | ✓ | ✓ | | ✓ | ✓ |
+| Adaptive, Conversation Awareness | | | | ✓ | | ✓ | ✓ | | ✓ |
+| Noise cancellation with one pod | | | | ✓ | ✓ | ✓ | ✓ | | |
+
+The pictures show made-up battery levels. This version has been used with AirPods
+Pro 2 only; the other panels were checked with a simulated status, not on the
+real devices.
+
+## Animated connection card
 
 A temporary native Qt Quick 3D card appears when the case opens or the audio
 connection is established, with the current Omarchy theme and real battery
@@ -38,18 +89,18 @@ corresponding sequence.
 
 | AirPods Pro | AirPods Max |
 |:---:|:---:|
-| <img src="docs/connection-card-pro.png" alt="Animated AirPods Pro connection card" width="300"> | <img src="docs/connection-card-max.png" alt="Animated AirPods Max connection card" width="300"> |
+| <img src="docs/card-pro.png" alt="Animated AirPods Pro connection card" width="300"> | <img src="docs/card-max.png" alt="Animated AirPods Max connection card" width="300"> |
 
 ```bash
 # Replay with the connected device and its real values.
-omarchy-shell omapods preview
+omarchy-shell airpods-plus preview
 # Preview the Pro animation independently of the connected device.
-omarchy-shell omapods previewAnimation
+omarchy-shell airpods-plus previewAnimation
 # Preview the Max animation independently of the connected device.
-omarchy-shell omapods previewMaxAnimation
+omarchy-shell airpods-plus previewMaxAnimation
 # Optional settings.
-omarchy bar set io.github.mb-jambon.omapods showConnectionCard false --json
-omarchy bar set io.github.mb-jambon.omapods animateConnectionCard false --json
+omarchy bar set emanuel.airpods-plus showConnectionCard false --json
+omarchy bar set emanuel.airpods-plus animateConnectionCard false --json
 ```
 
 The animation is a connection presentation, not a live reconstruction of the
@@ -86,42 +137,13 @@ the opening and the following audio connection into one card.
 
 ## Deliberately absent
 
-- **Volume and output device** live in the stock Audio panel, which already
-  switches PipeWire sinks. Press `Tab` in this panel to walk to it.
+- **Output device** lives in the stock Audio panel, which already switches
+  PipeWire sinks. Press `Tab` in this panel to walk to it.
 - **Forget** lives in the stock Bluetooth panel, and in `omarchy bluetooth device`.
-  This fork adds connect and disconnect to the AirPods panel. See [the V1 scope](docs/V1.md).
-- **Spatial Audio** has no renderer on Linux, so there is nothing to draw and
-  no row for it.
+  Connect and disconnect are in this panel.
 - **Mic mode** is not an AirPods control. macOS applies Voice Isolation to the
   input stream itself, for any microphone, and the AAP protocol carries no mic
   packet. Input mute and input device live in the stock Audio panel.
-
-## Screenshots
-
-The panel is built from the capability keys the daemon publishes, so three
-different AirPods give three different panels. Same plugin, same build, nothing
-configured differently between them.
-
-| | | |
-|:---:|:---:|:---:|
-| <img src="docs/panel-model-airpods4.png" alt="AirPods 4 with ANC"><br>**AirPods 4 with ANC**<br>all four modes, and One-Bud ANC to hold them with one pod in | <img src="docs/panel-model-pro3.png" alt="AirPods Pro 3"><br>**AirPods Pro 3**<br>no Off row: the Pro 3 dropped it | <img src="docs/panel-model-max2.png" alt="AirPods Max 2"><br>**AirPods Max 2**<br>one battery, no case, and no One-Bud ANC to offer |
-
-Both AirPods 4 variants say **AirPods 4** in the title, because the name is the
-family and the rows underneath are what the unit can actually do. The plain
-AirPods 4 has no listening modes at all, so it gets no listening section.
-
-Every screenshot in this section, the Pro 3 included, was made by writing one
-status line by hand and photographing the panel that came back. An AirPods Pro 3
-is the only pair on hand here, and it would not have posed for all of these
-anyway. It works because the panel reads that file and nothing else.
-
-### States
-
-| | |
-|:---:|:---:|
-| <img src="docs/panel-noise-cancellation.png" alt="Noise Cancellation"><br>Noise Cancellation, both pods in | <img src="docs/panel-adaptive.png" alt="Adaptive"><br>Adaptive, with the noise level and Conversation Awareness on |
-| <img src="docs/panel-transparency.png" alt="Transparency"><br>Transparency | <img src="docs/panel-one-bud.png" alt="One pod in the case"><br>One pod in the case, lid open, One-Bud ANC on |
-| <img src="docs/panel-in-case.png" alt="Both pods in the case"><br>Both pods charging, lid closed | <img src="docs/panel-daemon-down.png" alt="Daemon not running"><br>librepods not running |
 
 ## Requirements
 
@@ -150,10 +172,9 @@ empty surface.
 
 ### The output codec, and what the microphone costs
 
-The daemon always selects the highest-bitrate playback profile the card offers,
-which is SBC-XQ at 453 kbps ahead of SBC at 328 and AAC at 256. That is the
-default, and it is re-applied every time the daemon activates the card, because
-PipeWire's own profile priority puts AAC first and would otherwise win.
+The daemon selects AAC whenever the card offers it, because AirPods are tuned for
+it, and otherwise the playback profile with the highest bitrate. It is re-applied
+every time the daemon activates the card.
 
 Selecting the AirPods as a **microphone** gives that up. Over the standard
 Bluetooth profiles, two-way voice runs on a separate low-bandwidth channel, so
@@ -163,7 +184,7 @@ rather than joining it. A card cannot offer a high-quality sink and a microphone
 at the same time. macOS is bound by the same profiles and simply negotiates a
 better voice codec on them.
 
-So take the microphone from another device and leave the AirPods on SBC-XQ. The
+So take the microphone from another device and leave the AirPods on AAC. The
 daemon helps here: it defers its activation ladder while a capture is live, so it
 will not pull a live call off the headset profile mid-sentence.
 
@@ -193,13 +214,12 @@ of writing. Nothing in this daemon does that today.
 ## Install
 
 ```bash
-omarchy plugin add https://github.com/MB-JAMBON/omarchy-pods --enable
-~/.config/omarchy/plugins/io.github.mb-jambon.omapods/setup
+omarchy plugin add https://github.com/EmxnueI/omarchy-airpods-plus --enable
+~/.config/omarchy/plugins/emanuel.airpods-plus/setup
 ```
 
-`--enable` places the widget on the right of the bar. This fork has its own
-plugin identity, keeping its installation and updates separate from the
-original marketplace entry.
+`--enable` places the widget on the right of the bar. `setup` is required: the
+panel needs the background service it builds.
 
 `setup` installs `cmake`, `ninja`, `qt6-connectivity`, `qt6-tools`,
 `qt6-declarative`, `qt6-quick3d`, `qt6-quicktimeline`, `pkgconf` and `libpulse`
@@ -208,28 +228,20 @@ if they are missing, builds the daemon into `~/.local`, and enables
 while disconnected:
 
 ```bash
-omarchy bar set io.github.mb-jambon.omapods hideWhenDisconnected true --json
+omarchy bar set emanuel.airpods-plus hideWhenDisconnected true --json
 ```
 
-### Upgrade from v1.4.0
+### Coming from omarchy-pods or AirPods Experience
 
-Version 1.5.0 gives this fork its own plugin ID. After updating the existing
-checkout, run the migration once:
-
-```bash
-~/.config/omarchy/plugins/io.github.thisisgm.omapods/migrate-plugin-id
-```
-
-It renames the plugin directory and replaces only the exact old widget ID in
-`shell.json`, preserving its section, position and settings. A timestamped copy
-of `shell.json` is created before the change.
+Remove the other plugin first. They use the same background service, so only one
+can be installed at a time. Your equalizer settings start flat.
 
 To build the daemon by hand instead of running `setup`:
 
 ```bash
 omarchy pkg add cmake ninja qt6-connectivity qt6-tools qt6-declarative \
   qt6-quick3d qt6-quicktimeline pkgconf libpulse
-cd ~/.config/omarchy/plugins/io.github.mb-jambon.omapods/daemon
+cd ~/.config/omarchy/plugins/emanuel.airpods-plus/daemon
 cmake -B build -G Ninja -DBUILD_TESTING=OFF && cmake --build build
 cmake --install build --prefix ~/.local
 systemctl --user daemon-reload
@@ -246,9 +258,9 @@ which is where the panel finds `librepods-ctl`. The unit is bound to
 
 ```bash
 systemctl --user disable --now librepods.service
-xargs -r -d '\n' rm -f -- < ~/.config/omarchy/plugins/io.github.mb-jambon.omapods/daemon/build/install_manifest.txt
-rm -rf ~/.config/AirPodsTrayApp ~/.local/state/librepods
-omarchy plugin remove io.github.mb-jambon.omapods
+xargs -r -d '\n' rm -f -- < ~/.config/omarchy/plugins/emanuel.airpods-plus/daemon/build/install_manifest.txt
+rm -rf ~/.config/AirPodsTrayApp ~/.local/state/librepods ~/.local/state/airpods-plus
+omarchy plugin remove emanuel.airpods-plus
 ```
 
 The daemon installs into `~/.local`, so it outlives the plugin. CMake lists what it
@@ -266,7 +278,7 @@ published status line the panel reads, and it goes too.
 |-----|--------|
 | `j` / `k`, `↓` / `↑` | move between rows |
 | `enter` / `space` | activate the current row |
-| `←` / `→` | adjust the adaptive noise level |
+| `←` / `→` | adjust the current slider |
 | `o` | Off, on the models that have it |
 | `t` | Transparency |
 | `a` | Adaptive |
@@ -304,6 +316,8 @@ the daemon parsers, battery alerts, IPC, media decisions and persistence.
 ```bash
 deno run --allow-read tests/model.test.js
 deno run --allow-read tests/connection-events.test.js
+node tests/equalizer.test.js
+node tests/spatial.test.js
 cmake -S daemon -B daemon/build -G Ninja
 cmake --build daemon/build
 QT_QPA_PLATFORM=offscreen ctest --test-dir daemon/build --output-on-failure
@@ -316,17 +330,19 @@ covers the build, what review will ask you to prove, and the house style.
 
 ## Credits
 
-The hard part is not this panel. It is
-[librepods](https://github.com/kavishdevar/librepods) by **Kavish Devar**, which
-reverse-engineered Apple's AAP protocol over L2CAP and the BLE advertisement
-path that carries battery, in-ear and case lid state. The daemon in `daemon/` is
-a modified copy of his work, and this panel is a display for it.
+- **[Kavish Devar](https://github.com/kavishdevar/librepods)** made librepods and
+  reverse-engineered Apple's AirPods protocol. That is the hard part. The daemon
+  in `daemon/` is a modified copy of his work.
+- **[GM](https://github.com/thisisgm/omarchy-pods)** made the original Omarchy
+  plugin and most of the Linux daemon changes.
+- **[MB-JAMBON](https://github.com/MB-JAMBON/omarchy-pods)** added the connection
+  controls, the animated connection card and the battery alerts.
+- **bashoot** and **FetisovGerman** made the 3D models, credited in
+  [`assets/`](assets/).
+- **Emanuel Botez** added the equalizer, balance, spatial audio and fixes in this
+  version, with help from Claude Code.
 
-## Support
-
-The original plugin is maintained by
-[GM](https://github.com/thisisgm/omarchy-pods). This fork adds the connection
-controls and animated AirPods experience.
+Please report problems with this version here, not to the original authors.
 
 ## Licence
 
@@ -350,4 +366,6 @@ chapter navigation on [apple.com/airpods](https://www.apple.com/airpods/) so the
 bar shows the hardware you actually own. AirPods, AirPods Pro and AirPods Max are
 trademarks of Apple Inc., which does not sponsor or endorse this plugin. Those
 outlines are not this project's to license, so the MIT grant above does not reach
-them and nothing here gives you permission to reuse them.
+them and nothing here gives you permission to reuse them. The product
+pictures in `daemon/assets/` and the SF Symbols font in `daemon/assets/fonts/` are
+Apple's too, and the same applies to them.

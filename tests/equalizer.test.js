@@ -1,0 +1,20 @@
+// Run with: node tests/equalizer.test.js
+const fs = require("fs"), assert = require("assert")
+const Eq = new Function(fs.readFileSync(__dirname + "/../Equalizer.js", "utf8")
+  + "; return { parseState, headroomDb, controlParams, graphParams, bandGainAt, isAirPodsSink, BANDS }")()
+
+assert.deepStrictEqual(Eq.parseState("junk"), { enabled: true, bass: 0, mid: 0, treble: 0, balance: 0, spatial: "off" })
+assert.deepStrictEqual(Eq.parseState('{"enabled":false,"bass":99,"mid":"x","treble":-3}'), { enabled: false, bass: 10, mid: 0, treble: -3, balance: 0, spatial: "off" })
+assert.strictEqual(Eq.headroomDb({ bass: 0, mid: 0, treble: 0 }), 0)
+assert.strictEqual(Eq.headroomDb({ bass: -5, mid: 0, treble: 0 }).toFixed(1), "0.0")
+// Same figures as measured through PipeWire with bass +6 and treble -4.
+assert(Math.abs(Eq.bandGainAt(Eq.BANDS[0], 6, 40) - 5.9) < 0.15)
+assert(Math.abs(Eq.bandGainAt(Eq.BANDS[0], 6, 60) - 5.6) < 0.15)
+assert(Math.abs(Eq.bandGainAt(Eq.BANDS[2], -4, 12000) + 3.9) < 0.15)
+assert(Eq.headroomDb({ bass: 6, mid: 0, treble: 0 }) >= 5.95)
+assert(Eq.controlParams({ enabled: false, bass: 9, mid: 9, treble: 9 }).includes('"pre:Mult" 1.00000 "bass:Gain" 0.0'))
+assert(Eq.isAirPodsSink("bluez_output.AA_BB.1", "AirPods Pro", ""))
+assert(!Eq.isAirPodsSink("bluez_output.aa.1", "JBL TUNE6", "AirPods Pro"))
+assert(!Eq.isAirPodsSink("alsa_output.x", "AirPods Pro", ""))
+assert(Eq.controlParams({ enabled: true, bass: 0, mid: 0, treble: 0, balance: -2 }).includes('"balL:Mult" 1.00000 "balR:Mult" 0.89125'))
+console.log("ok")

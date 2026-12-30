@@ -4,14 +4,17 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
 import "ConnectionEvents.js" as ConnectionEvents
+import "Equalizer.js" as Eq
+import "Spatial.js" as Sp
 
 Panel {
   id: root
-  moduleName: "io.github.mb-jambon.omapods"
-  ipcTarget: "omapods"
+  moduleName: "emanuel.airpods-plus"
+  ipcTarget: "airpods-plus"
   manageIpc: false
 
   property var connectionEvents: ConnectionEvents.newState()
@@ -65,8 +68,8 @@ Panel {
   property bool cursorActive: false
 
   readonly property bool hideWhenDisconnected: setting("hideWhenDisconnected", false) === true
-  readonly property color foreground: bar ? bar.foreground : Color.foreground
-  readonly property color urgent: bar ? bar.urgent : Color.urgent
+  readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
+  readonly property color urgent: bar ? bar.urgent : Commons.Color.urgent
   readonly property color dim: Qt.darker(foreground, 1.55)
   readonly property color barIconColor: pods.hasAirPods ? barForeground : Qt.darker(barForeground, 1.55)
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
@@ -108,11 +111,19 @@ Panel {
   // The daemon decides which modes this device has, so no row is drawn that the hardware ignores.
   readonly property var modes: pods.availableModes()
 
+  readonly property bool canTrackHead: Model.supportsHeadTracking(pods.modelName)
+  readonly property string spatialMode: eq.spatial === Sp.TRACKED && !canTrackHead ? Sp.FIXED : eq.spatial
+
   // Rebuilt whenever a section appears, so j and k never land on a hidden control.
   readonly property var cursorRows: {
     var rows = []
     if (pods.daemonReachable && !pods.schemaUnsupported) rows.push("connection")
     if (!pods.hasAirPods) return rows
+    if (eq.available) rows.push("volume", "balance", "eq", "bass", "mid", "treble")
+    if (eq.available && !eq.flat) rows.push("eqreset")
+    if (eq.available) rows.push("spatial:off", "spatial:fixed")
+    if (eq.available && canTrackHead) rows.push("spatial:tracked")
+    if (eq.available && spatialMode === Sp.TRACKED) rows.push("recenter")
     for (var i = 0; i < modes.length; i++) rows.push("mode:" + modes[i])
     if (adaptiveVisible) rows.push("adaptive")
     if (caVisible) rows.push("ca")
@@ -136,12 +147,22 @@ Panel {
   }
 
   function nudgeCursor(dx) {
+    if (cursorRow === "volume") eq.setVolume(eq.volume + dx * 0.05)
+    else if (cursorRow === "balance") { eq.setBalance(eq.balance + dx); eq.save() }
+    else if (cursorRow === "bass" || cursorRow === "mid" || cursorRow === "treble") {
+      eq.setBand(cursorRow, eq[cursorRow] + dx)
+      eq.save()
+    }
     if (cursorRow === "adaptive") pods.setAdaptiveNoiseLevel(pods.adaptiveNoiseLevel + dx * adaptiveStepPercent)
   }
 
   function activateCursor() {
     var name = cursorRow
     if (name.indexOf("mode:") === 0) pods.setNoiseMode(parseInt(name.substring(5), 10))
+    else if (name === "eq") eq.setActive(!eq.active)
+    else if (name === "eqreset") eq.reset()
+    else if (name === "recenter") spatial.recenter()
+    else if (name.indexOf("spatial:") === 0) eq.setSpatial(name.substring(8))
     else if (name === "ca") pods.setConversationalAwareness(!pods.conversationalAwareness)
     else if (name === "onebud") pods.setOneBudANC(!pods.oneBudANC)
     else if (name === "ear") pods.cycleEarDetection()
@@ -170,6 +191,19 @@ Panel {
   Service {
     id: pods
     settings: root.settings
+  }
+
+  Equalizer {
+    id: eq
+    deviceName: pods.deviceName
+    isOwner: root.ownsConnectionCard
+  }
+
+  Spatial {
+    id: spatial
+    nodeId: eq.available ? eq.nodeId : -1
+    isOwner: root.ownsConnectionCard
+    mode: root.spatialMode
   }
 
   IpcHandler {
@@ -362,7 +396,147 @@ Panel {
           }
 
           PanelSeparator {
-            visible: pods.hasBattery && pods.hasAirPods
+            visible: pods.hasAirPods && eq.available
+            foreground: root.foreground
+          }
+
+          Column {
+            visible: pods.hasAirPods && eq.available
+            width: parent.width
+            spacing: Style.space(6)
+
+            PanelSectionHeader {
+              text: "SOUND"
+              foreground: root.foreground
+              fontFamily: root.fontFamily
+            }
+
+            LevelRow {
+              width: parent.width
+              rowName: "volume"
+              label: "Volume"
+              maximum: 100
+              step: 5
+              value: Math.round(eq.volume * 100)
+              valueText: value + "%"
+              onMoved: function (v) { eq.setVolume(v / 100) }
+            }
+
+            LevelRow {
+              width: parent.width
+              rowName: "balance"
+              label: "Balance"
+              minimum: -Eq.BALANCE_STEPS
+              maximum: Eq.BALANCE_STEPS
+              tickCount: 3
+              value: eq.balance
+              valueText: Eq.balanceText(eq.balance)
+              onMoved: function (v) { eq.setBalance(v) }
+              onReleased: eq.save()
+            }
+
+            ToggleRow {
+              width: parent.width
+              rowName: "eq"
+              label: "Equalizer"
+              caption: "Only changes the sound of your AirPods"
+              checked: eq.active
+              onToggled: eq.setActive(!eq.active)
+            }
+
+            Repeater {
+              model: [
+                { key: "bass", label: "Bass" },
+                { key: "mid", label: "Mids" },
+                { key: "treble", label: "Treble" }
+              ]
+              LevelRow {
+                required property var modelData
+                width: parent.width
+                opacity: eq.active ? 1.0 : 0.45
+                rowName: modelData.key
+                label: modelData.label
+                minimum: -Eq.RANGE_DB
+                maximum: Eq.RANGE_DB
+                tickCount: 3
+                value: eq[modelData.key]
+                valueText: Eq.gainText(eq[modelData.key]) + " dB"
+                onMoved: function (v) { eq.setBand(modelData.key, v) }
+                onReleased: eq.save()
+              }
+            }
+
+            CursorSurface {
+              visible: !eq.flat
+              width: parent.width
+              implicitHeight: resetLabel.implicitHeight + Style.spacing.rowPaddingX
+              foreground: root.foreground
+              hasCursor: root.rowHasCursor("eqreset")
+
+              Text {
+                id: resetLabel
+                anchors.centerIn: parent
+                textFormat: Text.PlainText
+                text: "Reset to flat"
+                color: root.dim
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.bodySmall
+              }
+
+              MouseArea {
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onEntered: root.focusRow("eqreset")
+                onClicked: eq.reset()
+              }
+            }
+          }
+
+          PanelSeparator {
+            visible: pods.hasAirPods && eq.available
+            foreground: root.foreground
+          }
+
+          Column {
+            visible: pods.hasAirPods && eq.available
+            width: parent.width
+            spacing: Style.space(6)
+
+            PanelSectionHeader {
+              text: "SPATIAL AUDIO"
+              foreground: root.foreground
+              fontFamily: root.fontFamily
+            }
+
+            Repeater {
+              model: [
+                { mode: Sp.OFF, label: "Off" },
+                { mode: Sp.FIXED, label: "Fixed" },
+                { mode: Sp.TRACKED, label: "Head Tracked" }
+              ]
+              ChoiceRow {
+                required property var modelData
+                width: parent.width
+                rowName: "spatial:" + modelData.mode
+                label: modelData.label
+                visible: modelData.mode !== Sp.TRACKED || root.canTrackHead
+                selected: root.spatialMode === modelData.mode
+                onChosen: eq.setSpatial(modelData.mode)
+              }
+            }
+
+            ChoiceRow {
+              visible: root.spatialMode === Sp.TRACKED
+              width: parent.width
+              rowName: "recenter"
+              label: spatial.tracking ? "Recenter to where I'm looking" : "Waiting for head movement…"
+              onChosen: spatial.recenter()
+            }
+          }
+
+          PanelSeparator {
+            visible: root.modesVisible
             foreground: root.foreground
           }
 
@@ -605,6 +779,57 @@ Panel {
     }
   }
 
+  component ChoiceRow: CursorSurface {
+    id: choiceRow
+    property string rowName: ""
+    property string label: ""
+    property bool selected: false
+
+    signal chosen()
+
+    hasCursor: root.rowHasCursor(rowName)
+    foreground: root.foreground
+    implicitHeight: choiceLabel.implicitHeight + Style.spacing.rowPaddingX
+
+    MouseArea {
+      anchors.fill: parent
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      onEntered: root.focusRow(choiceRow.rowName)
+      onClicked: choiceRow.chosen()
+    }
+
+    RowLayout {
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      anchors.leftMargin: Style.space(10)
+      anchors.rightMargin: Style.space(10)
+      spacing: Style.space(8)
+
+      Text {
+        id: choiceLabel
+        textFormat: Text.PlainText
+        Layout.fillWidth: true
+        text: choiceRow.label
+        color: root.foreground
+        opacity: choiceRow.selected ? 1.0 : 0.75
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.body
+        elide: Text.ElideRight
+      }
+
+      Text {
+        textFormat: Text.PlainText
+        text: Model.GLYPH_CHECK
+        color: root.foreground
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.icon
+        opacity: choiceRow.selected ? 1.0 : 0.0
+      }
+    }
+  }
+
   component ToggleRow: CursorSurface {
     id: toggleRow
     property string rowName: ""
@@ -715,6 +940,69 @@ Panel {
         font.family: root.fontFamily
         font.pixelSize: Style.font.bodySmall
         elide: Text.ElideRight
+      }
+    }
+  }
+
+  component LevelRow: CursorSurface {
+    id: levelRow
+    property string rowName: ""
+    property string label: ""
+    property string valueText: ""
+    property real value: 0
+    property real minimum: 0
+    property real maximum: 100
+    property real step: 1
+    property int tickCount: 0
+
+    signal moved(real value)
+    signal released()
+
+    hasCursor: root.rowHasCursor(rowName)
+    foreground: root.foreground
+    implicitHeight: levelLayout.implicitHeight + Style.space(6)
+
+    HoverHandler { onHoveredChanged: if (hovered) root.focusRow(levelRow.rowName) }
+
+    RowLayout {
+      id: levelLayout
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      anchors.leftMargin: Style.space(10)
+      anchors.rightMargin: Style.space(10)
+      spacing: Style.space(8)
+
+      Text {
+        textFormat: Text.PlainText
+        text: levelRow.label
+        color: root.foreground
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.body
+        Layout.preferredWidth: Style.space(60)
+      }
+
+      PanelSlider {
+        Layout.fillWidth: true
+        bar: root.bar
+        minimum: levelRow.minimum
+        maximum: levelRow.maximum
+        step: levelRow.step
+        integer: true
+        tickCount: levelRow.tickCount
+        value: levelRow.value
+        onMoved: function (v) { levelRow.moved(v) }
+        onReleased: levelRow.released()
+      }
+
+      Text {
+        textFormat: Text.PlainText
+        text: levelRow.valueText
+        color: root.foreground
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.bodySmall
+        horizontalAlignment: Text.AlignRight
+        Layout.preferredWidth: Style.space(48)
       }
     }
   }
