@@ -157,6 +157,11 @@ the opening and the following audio connection into one card.
   for what it is, who wrote it and what was changed. `omarchy plugin add` only
   clones the plugin; `setup` builds the daemon.
 - AirPods paired to the machine through the usual Bluetooth flow.
+- PipeWire, which Omarchy already uses. Spatial audio also needs `libmysofa`, which
+  comes with Omarchy's audio packages.
+- The packages `setup` installs from the Arch repositories if they are missing:
+  `cmake`, `ninja`, `pkgconf`, `libpulse`, `qt6-connectivity`, `qt6-tools`,
+  `qt6-declarative`, `qt6-quick3d` and `qt6-quicktimeline`.
 
 ## How it works
 
